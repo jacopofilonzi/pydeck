@@ -11,7 +11,7 @@ from StreamDeck.DeviceManager import DeviceManager
 from StreamDeck.ImageHelpers import PILHelper
 from StreamDeck.Transport.Transport import TransportError
 
-from Class.Streamdeck import Streamdeck
+from Core.Streamdeck import Streamdeck
 
 
 # Setup logging for systemd compatibility
