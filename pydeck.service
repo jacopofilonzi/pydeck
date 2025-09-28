@@ -1,0 +1,37 @@
+[Unit]
+Description=PyDeck Stream Deck Monitor Service
+Documentation=https://github.com/jacopofilonzi/pydeck
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+User=%i
+Group=users
+WorkingDirectory=/opt/pydeck
+ExecStart=/usr/bin/python3 /opt/pydeck/src/Main.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pydeck
+
+# Environment variables
+Environment=PYTHONPATH=/opt/pydeck
+Environment=DISPLAY=:0
+# Uncomment and set if you have a custom hidapi library path
+#Environment=LIB_PATH=/usr/local/lib
+
+# Security settings
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/tmp
+PrivateTmp=true
+
+# Allow access to USB devices
+DeviceAllow=/dev/hidraw* rw
+SupplementaryGroups=plugdev
+
+[Install]
+WantedBy=default.target
