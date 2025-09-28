@@ -1,5 +1,4 @@
 import os
-import threading
 import ctypes
 import time
 import signal
@@ -8,7 +7,6 @@ import logging
 from pathlib import Path
 from dotenv import load_dotenv
 
-from PIL import Image, ImageDraw, ImageFont
 from StreamDeck.DeviceManager import DeviceManager
 from StreamDeck.ImageHelpers import PILHelper
 from StreamDeck.Transport.Transport import TransportError
@@ -38,13 +36,15 @@ def load_environment():
     """Load environment variables from .env file or system"""
     # Try to load from .env file in the script directory
     script_dir = Path(__file__).parent.absolute()
-    env_file = script_dir / '.env'
-    
-    if env_file.exists():
-        load_dotenv(env_file)
-        logger.info(f"Loaded environment from {env_file}")
-    else:
-        logger.info("No .env file found, using system environment")
+
+    env_files = [script_dir / '.env', script_dir.parent / '.env']
+
+    for env_file in env_files:
+        if env_file.exists():
+            load_dotenv(env_file)
+            logger.info(f"Loaded environment from {env_file}")
+        else:
+            logger.info("No .env file found, using system environment")
 
 load_environment()
 
@@ -74,10 +74,21 @@ if lib_file_path is not None:
 class StreamDeckMonitor:
     def __init__(self):
         self.connected_devices = {}  # serial -> Streamdeck instance
-        self.device_manager = DeviceManager()
         self.running = True
         self.monitor_interval = 2.0  # Check every 2 seconds
         self.logger = logging.getLogger('pydeck.monitor')
+        
+        # Initialize device manager with error handling
+        try:
+            self.device_manager = DeviceManager()
+            self.logger.info("StreamDeck DeviceManager initialized successfully")
+        except Exception as e:
+            self.logger.error(f"Failed to initialize StreamDeck DeviceManager: {e}")
+            self.logger.error("This usually means:")
+            self.logger.error("1. hidapi library is not installed or accessible")
+            self.logger.error("2. USB permissions are not set correctly")
+            self.logger.error("3. StreamDeck drivers are missing")
+            raise RuntimeError(f"Cannot initialize StreamDeck DeviceManager: {e}")
         
     def get_current_devices(self):
         """Get all currently connected visual Stream Deck devices"""

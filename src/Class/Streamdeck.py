@@ -1,5 +1,6 @@
 from StreamDeck.Transport.Transport import TransportError
 import threading
+import logging
 
 
 class Streamdeck:
@@ -9,16 +10,28 @@ class Streamdeck:
         self.id = deck.id()
         self.key_count = deck.key_count()
         self.is_connected = True
+        
+        # Initialize logger first
+        try:
+            deck.open()
+            self.serial = deck.get_serial_number()
+            self.logger = logging.getLogger(f'pydeck.streamdeck.{self.serial}')
+            deck.close()  # Close temporarily to reopen properly
+        except Exception as e:
+            # Fallback logger if we can't get serial
+            self.logger = logging.getLogger(f'pydeck.streamdeck.unknown')
+            self.logger.error(f"Failed to get device serial: {e}")
+            self.is_connected = False
+            raise
 
-        # Try to open and initialize the deck
+        # Try to open and initialize the deck properly
         try:
             deck.open()
             deck.reset()
-            self.serial = deck.get_serial_number()
-            print(f"Streamdeck {deck.deck_type()}, serial: {self.serial} connected")
+            self.logger.info(f"Streamdeck {deck.deck_type()}, serial: {self.serial} connected")
             deck.set_key_callback(self.keyPress)
         except (TransportError, RuntimeError) as e:
-            print(f"Failed to initialize Streamdeck: {e}")
+            self.logger.error(f"Failed to initialize Streamdeck: {e}")
             self.is_connected = False
             raise
 
@@ -34,7 +47,7 @@ class Streamdeck:
     # Key press callback
     def keyPress(self, deck, key, state):
         # Print new key state
-        print(f"KeyPress: Deck {self.serial} Key {key} = {state}", flush=True)
+        self.logger.info(f"KeyPress: Deck {self.serial} Key {key} = {state}")
 
         if (key == 14):
             self.cleanup()
@@ -55,13 +68,13 @@ class Streamdeck:
         """Properly cleanup the device connection"""
         if self.deck and self.is_connected:
             try:
-                print(f"Cleaning up Streamdeck {self.serial}")
+                self.logger.info(f"Cleaning up Streamdeck {self.serial}")
                 self.deck.reset()
                 self.deck.close()
                 self.is_connected = False
-                print(f"Closed deck {self.serial}")
+                self.logger.info(f"Closed deck {self.serial}")
             except (TransportError, RuntimeError, Exception) as e:
-                print(f"Error during cleanup of {self.serial}: {e}")
+                self.logger.error(f"Error during cleanup of {self.serial}: {e}")
                 self.is_connected = False
 
     def __del__(self):
